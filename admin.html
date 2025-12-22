@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Admin - Appointments</title>
+
+<style>
+  body{font-family:'Poppins',sans-serif;background:#f7fafc;margin:0;padding:20px;}
+  header{background:#111827;color:white;padding:12px;text-align:center;border-radius:8px;position:relative;}
+  #logoutBtn{position:absolute;right:20px;top:12px;background:#ef4444;color:white;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;display:none;}
+  .container{max-width:1000px;margin:18px auto;padding:18px;background:white;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,0.06);}
+
+  table{width:100%;border-collapse:collapse;margin-top:12px;}
+  th,td{padding:8px;border:1px solid #e5e7eb;text-align:left;font-size:14px;}
+  th{background:#f1f5f9;}
+
+  button{padding:8px 10px;border:none;border-radius:6px;background:#2563eb;color:white;cursor:pointer;}
+
+  /* Login Overlay */
+  #loginOverlay{
+    position:fixed;top:0;left:0;width:100%;height:100%;
+    background:rgba(0,0,0,0.5);display:flex;justify-content:center;align-items:center;z-index:1000;
+  }
+  #loginBox{
+    background:#fff;padding:24px;border-radius:12px;width:90%;max-width:400px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,0.2);
+  }
+
+  input,select{
+    width:100%;padding:10px;margin-top:8px;border-radius:8px;border:1px solid #d1d5db;font-size:15px;box-sizing:border-box;
+  }
+
+  .sectionTitle{
+    background:#e2e8f0;padding:8px;border-radius:6px;margin-top:22px;font-weight:bold;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h2>Admin - Active Appointments</h2>
+  <button id="logoutBtn" onclick="logout()">Logout</button>
+</header>
+
+<!-- Admin Login -->
+<div id="loginOverlay">
+  <div id="loginBox">
+    <h2>Admin Login</h2>
+    <label>Username</label>
+    <input id="adminUsername" type="text" placeholder="Enter Username">
+
+    <label>Password</label>
+    <input id="adminPassword" type="password" placeholder="Enter Password">
+
+    <button id="loginBtn">Login</button>
+  </div>
+</div>
+
+<div class="container" id="adminContainer" style="display:none;">
+
+  <!-- Hospital Filter ONLY -->
+  <label><b>Select Hospital</b></label>
+  <select id="hospitalFilter">
+      <option value="ALL">All Hospitals</option>
+      <option>Apollo Hospital</option>
+      <option>Rainbow Hospital</option>
+      <option>Care Hospital</option>
+      <option>Yashoda Hospital</option>
+      <option>KIMS Hospital</option>
+      <option>Sunshine Hospital</option>
+      <option>Global Hospital</option>
+      <option>Medicover Hospital</option>
+  </select>
+
+  <button onclick="loadAppointments()">Search</button>
+
+  <button onclick="loadAppointments()" style="background:#111827;margin-left:5px;">
+    Refresh
+  </button>
+
+  <div id="apptTables"></div>
+</div>
+
+<script>
+// ================== ADMIN CREDENTIALS ==================
+const ADMIN_USERNAME = "Yamini";
+const ADMIN_PASSWORD = "yamu28";
+
+// ================== LOGIN ==================
+document.getElementById("loginBtn").addEventListener("click", function () {
+  const u = adminUsername.value.trim();
+  const p = adminPassword.value.trim();
+
+  if (u === ADMIN_USERNAME && p === ADMIN_PASSWORD) {
+    localStorage.setItem("adminLoggedIn", "true");
+    loginOverlay.style.display = "none";
+    adminContainer.style.display = "block";
+    logoutBtn.style.display = "inline-block";
+    loadAppointments();
+  } else {
+    alert("Invalid login");
+  }
+});
+
+function logout() {
+  localStorage.removeItem("adminLoggedIn");
+  loginOverlay.style.display = "flex";
+  adminContainer.style.display = "none";
+  logoutBtn.style.display = "none";
+}
+
+// ================== LOAD ONLY ACTIVE APPOINTMENTS ==================
+function loadAppointments() {
+  const container = document.getElementById("apptTables");
+  const selectedHospital = document.getElementById("hospitalFilter").value;
+
+  container.innerHTML = "";
+  let appts = JSON.parse(localStorage.getItem("appointments")) || [];
+
+  if (appts.length === 0) {
+    container.innerHTML = "<p style='text-align:center;'>No appointments found</p>";
+    return;
+  }
+
+  const now = new Date();
+  let active = [];
+
+  // keep only ACTIVE (future) appointments
+  appts.forEach(a => {
+    if (!a.date || !a.time) return;
+
+    const [hours] = a.time.split(":");
+    let hr = parseInt(hours);
+    if (a.time.includes("PM") && hr !== 12) hr += 12;
+    if (a.time.includes("AM") && hr === 12) hr = 0;
+
+    const dt = new Date(a.date);
+    dt.setHours(hr,0,0,0);
+
+    if (dt >= now) active.push(a);
+  });
+
+  // Apply hospital filter
+  if (selectedHospital !== "ALL") {
+    active = active.filter(a => a.hospital === selectedHospital);
+  }
+
+  // Show message if no results
+  if (active.length === 0) {
+    container.innerHTML = "<p>No active appointments</p>";
+    return;
+  }
+
+  // Group by hospital
+  const groups = {};
+  active.forEach(a => {
+    if (!groups[a.hospital]) groups[a.hospital] = [];
+    groups[a.hospital].push(a);
+  });
+
+  // Display grouped data
+  Object.keys(groups).forEach(hosp => {
+    const html = `
+      <h3>${hosp}</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Appt No</th><th>Patient</th><th>Gender</th><th>Age</th>
+            <th>Doctor</th><th>Date</th><th>Time</th><th>Paid</th>
+            <th>Prescription</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${groups[hosp].map(a => `
+            <tr>
+              <td>${a.appointmentNo}</td>
+              <td>${a.name}</td>
+              <td>${a.gender}</td>
+              <td>${a.age}</td>
+              <td>${a.doctor}</td>
+              <td>${a.date}</td>
+              <td>${a.time}</td>
+              <td>₹${a.amount}</td>
+              <td>${a.prescription || ""}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+    container.innerHTML += html;
+  });
+}
+
+// ================== AUTO LOGIN ==================
+(function () {
+  if (localStorage.getItem("adminLoggedIn") === "true") {
+    loginOverlay.style.display = "none";
+    adminContainer.style.display = "block";
+    logoutBtn.style.display = "inline-block";
+    loadAppointments();
+  }
+})();
+</script>
+</body>
+</html>

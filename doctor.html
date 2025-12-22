@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Doctor Login & Dashboard</title>
+<style>
+  body { font-family: 'Poppins', sans-serif; background: #f0f8ff; margin:0; }
+  header { background: #0077b6; color: white; text-align: center; padding: 15px; font-size: 24px; font-weight: bold; }
+  .login-container, .dashboard { max-width: 900px; background: white; margin: 24px auto; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.15); }
+  label { display:block; margin-top:10px; font-weight:bold; }
+  select, input, textarea, button { width:100%; padding:10px; margin-top:8px; border:1px solid #ccc; border-radius:8px; font-family: 'Poppins', sans-serif; }
+  button { background:#0077b6; color:white; border:none; cursor:pointer; font-weight:bold; margin-top:15px; }
+  button:hover { background:#023e8a; }
+  .appointment-card { background:#e6f0ff; padding:12px; border-radius:8px; margin-top:12px; }
+  .small { font-size:13px; color:#374151; }
+</style>
+</head>
+<body>
+<header>Doctor Login & Dashboard 🩺</header>
+
+<div class="login-container" id="loginSection">
+  <h2>Doctor Login</h2>
+
+  <label>Select Hospital</label>
+  <select id="hospitalSelect" onchange="populateDoctors()">
+    <option value="">--Select Hospital--</option>
+    <option>Apollo Hospital</option>
+    <option>Rainbow Hospital</option>
+    <option>Care Hospital</option>
+    <option>Yashoda Hospital</option>
+    <option>KIMS Hospital</option>
+    <option>Sunshine Hospital</option>
+    <option>Global Hospital</option>
+    <option>Medicover Hospital</option>
+  </select>
+
+  <label>Select Doctor Name</label>
+  <select id="doctorSelect">
+    <option value="">--Select Doctor--</option>
+  </select>
+
+  <label>Password</label>
+  <input type="password" id="password" placeholder="Enter your password">
+
+  <button onclick="doctorLogin()">Login</button>
+</div>
+
+<div class="dashboard" id="dashboardSection" style="display:none;">
+  <h2 id="welcomeMsg"></h2>
+  <button onclick="logout()">Logout</button>
+
+  <hr>
+  <label><strong>Mark Yourself Unavailable (specific date):</strong></label>
+  <input type="date" id="absentDate">
+  <button onclick="markAbsent()">Mark Absent</button>
+
+  <h3>Your Appointments</h3>
+  <p class="small">Only upcoming appointments are shown.</p>
+  <div id="appointments"></div>
+</div>
+
+<script>
+// Doctor credentials & data
+const doctorData = {
+  "Apollo Hospital": [
+    { name: "Dr. Ravi - Cardiologist", password: "ravi123" },
+    { name: "Dr. Meena - Dermatologist", password: "meena123" },
+    { name: "Dr. Ajay - Orthopedic", password: "ajay123" },
+    { name: "Dr. Suma - Pediatrician", password: "suma123" },
+    { name: "Dr. Pradeep - ENT Specialist", password: "pradeep123" }
+  ],
+  "Rainbow Hospital": [
+    { name: "Dr. Ramesh - Cardiologist", password: "ramesh123" },
+    { name: "Dr. Priya - Gynecologist", password: "priya123" },
+    { name: "Dr. Kavya - Dentist", password: "kavya123" },
+    { name: "Dr. Nikhil - Neurologist", password: "nikhil123" },
+    { name: "Dr. Teja - Psychiatrist", password: "teja123" }
+  ],
+  "Care Hospital": [
+    { name: "Dr. Harika - Oncologist", password: "harika123" },
+    { name: "Dr. Manoj - Surgeon", password: "manoj123" },
+    { name: "Dr. Rajesh - Urologist", password: "rajesh123" },
+    { name: "Dr. Neha - Ophthalmologist", password: "neha123" },
+    { name: "Dr. Sai - General Physician", password: "sai123" }
+  ],
+  "Yashoda Hospital": [
+    { name: "Dr. Suresh - Cardiologist", password: "suresh123" },
+    { name: "Dr. Latha - ENT", password: "latha123" },
+    { name: "Dr. Ramya - Gynecologist", password: "ramya123" },
+    { name: "Dr. Tejas - Pediatrician", password: "tejas123" },
+    { name: "Dr. Hemanth - Dermatologist", password: "hemanth123" }
+  ],
+  "KIMS Hospital": [
+    { name: "Dr. Shankar - Cardiologist", password: "shankar123" },
+    { name: "Dr. Navya - Neurologist", password: "navya123" },
+    { name: "Dr. Kavitha - Pulmonologist", password: "kavitha123" },
+    { name: "Dr. Rohit - Gastroenterologist", password: "rohit123" },
+    { name: "Dr. Sneha - ENT Specialist", password: "sneha123" }
+  ],
+  "Sunshine Hospital": [
+    { name: "Dr. Varun - Orthopedic", password: "varun123" },
+    { name: "Dr. Anusha - Rheumatologist", password: "anusha123" },
+    { name: "Dr. Divya - Dermatologist", password: "divya123" },
+    { name: "Dr. Prem - General Physician", password: "prem123" },
+    { name: "Dr. Lakshmi - Gynecologist", password: "lakshmi123" }
+  ],
+  "Global Hospital": [
+    { name: "Dr. Vivek - Cardiologist", password: "vivek123" },
+    { name: "Dr. Sneha - Gastro", password: "sneha123" },
+    { name: "Dr. Raghu - Orthopedic", password: "raghu123" },
+    { name: "Dr. Keerthana - Neurologist", password: "keerthana123" },
+    { name: "Dr. Sruthi - Pediatrician", password: "sruthi123" }
+  ],
+  "Medicover Hospital": [
+    { name: "Dr. Keerthi - Gynecologist", password: "keerthi123" },
+    { name: "Dr. Arun - Orthopedic", password: "arun123" },
+    { name: "Dr. Bharat - Cardiologist", password: "bharat123" },
+    { name: "Dr. Chitra - Dermatologist", password: "chitra123" },
+    { name: "Dr. Anand - General Physician", password: "anand123" }
+  ]
+};
+// populate doctor select on hospital change
+function populateDoctors(){
+  const hospital = document.getElementById('hospitalSelect').value;
+  const doctorSelect = document.getElementById('doctorSelect');
+  doctorSelect.innerHTML = '<option value="">--Select Doctor--</option>';
+  if(hospital && doctorData[hospital]){
+    doctorData[hospital].forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d.name;
+      opt.textContent = d.name;
+      doctorSelect.appendChild(opt);
+    });
+  }
+}
+
+function doctorLogin(){
+  const hospital = document.getElementById('hospitalSelect').value;
+  const doctor = document.getElementById('doctorSelect').value;
+  const password = document.getElementById('password').value.trim();
+  if(!hospital || !doctor || !password){ alert('Please fill all fields!'); return; }
+  const validDoc = doctorData[hospital].find(d => d.name === doctor && d.password === password);
+  if(validDoc){
+    localStorage.setItem('loggedDoctor', doctor);
+    localStorage.setItem('loggedHospital', hospital);
+    showDashboard();
+  } else {
+    alert('Invalid credentials!');
+  }
+}
+
+function showDashboard(){
+  document.getElementById('loginSection').style.display = 'none';
+  document.getElementById('dashboardSection').style.display = 'block';
+  document.getElementById('welcomeMsg').innerText = 'Welcome, ' + localStorage.getItem('loggedDoctor');
+  displayAppointments();
+}
+
+// mark absent for a specific date
+function markAbsent(){
+  const date = document.getElementById('absentDate').value;
+  if(!date){ alert('Select a date to mark absent'); return; }
+  const doc = localStorage.getItem('loggedDoctor');
+  if(!doc){ alert('Please login first'); return; }
+  let absences = JSON.parse(localStorage.getItem('doctorAbsences') || '{}');
+  if(!absences[doc]) absences[doc] = [];
+  if(!absences[doc].includes(date)) absences[doc].push(date);
+  localStorage.setItem('doctorAbsences', JSON.stringify(absences));
+  alert('Marked absent for ' + date);
+  displayAppointments();
+}
+
+// display active appointments (user style)
+function displayAppointments(){
+  const appointmentsDiv = document.getElementById('appointments');
+  appointmentsDiv.innerHTML = '';
+  const allAppointments = JSON.parse(localStorage.getItem('appointments')) || [];
+  const doc = localStorage.getItem('loggedDoctor');
+  const hosp = localStorage.getItem('loggedHospital');
+
+  // filter active appointments
+  const now = new Date();
+  let doctorAppointments = allAppointments.filter(a => a.doctor === doc && a.hospital === hosp);
+  doctorAppointments = doctorAppointments.filter(a => {
+    if(!a.date || !a.time) return false;
+    const [hours,minutesPart] = a.time.split(':');
+    const minutes = minutesPart.includes('AM')||minutesPart.includes('PM') ? parseInt(minutesPart) : parseInt(minutesPart);
+    let hour = parseInt(hours);
+    if(a.time.includes('PM') && hour !=12) hour+=12;
+    if(a.time.includes('AM') && hour ==12) hour=0;
+    const apptDateTime = new Date(a.date);
+    apptDateTime.setHours(hour,0,0,0);
+    return apptDateTime >= now;
+  });
+
+  // update localStorage to remove expired appointments
+  const activeAppointments = allAppointments.filter(a => {
+    const [hours,minutesPart] = a.time.split(':');
+    let hour = parseInt(hours);
+    if(a.time.includes('PM') && hour !=12) hour+=12;
+    if(a.time.includes('AM') && hour ==12) hour=0;
+    const apptDateTime = new Date(a.date);
+    apptDateTime.setHours(hour,0,0,0);
+    return apptDateTime >= now;
+  });
+  localStorage.setItem('appointments', JSON.stringify(activeAppointments));
+
+  if(doctorAppointments.length===0){
+    appointmentsDiv.innerHTML='<p class="small">No upcoming appointments found.</p>';
+    return;
+  }
+
+  doctorAppointments.forEach(a=>{
+    const card=document.createElement('div');
+    card.className='appointment-card';
+    card.innerHTML=`<strong>Appointment No:</strong> ${a.appointmentNo}<br>
+    <strong>Patient:</strong> ${a.name}<br>
+    <strong>Gender:</strong> ${a.gender}<br>
+    <strong>Age:</strong> ${a.age}<br>
+    <strong>Problem:</strong> ${a.problem}<br>
+    <strong>Date:</strong> ${a.date}<br>
+    <strong>Time:</strong> ${a.time}<br>
+    <strong>Prescription:</strong> ${a.prescription || 'Not added yet'}<br>
+    <div style="margin-top:8px"><button onclick="addPrescription('${a.id}')">Add / Edit Prescription</button></div>`;
+    appointmentsDiv.appendChild(card);
+  });
+}
+
+function addPrescription(appointmentId){
+  const allAppointments = JSON.parse(localStorage.getItem('appointments')) || [];
+  const appIndex = allAppointments.findIndex(a => a.id === appointmentId);
+  if(appIndex === -1){ alert('Appointment not found'); return; }
+  const pres = prompt('Enter prescription for ' + allAppointments[appIndex].name + ':', allAppointments[appIndex].prescription || '');
+  if(pres !== null){
+    allAppointments[appIndex].prescription = pres;
+    localStorage.setItem('appointments', JSON.stringify(allAppointments));
+    alert('Prescription saved');
+    displayAppointments();
+  }
+}
+
+function logout(){
+  localStorage.removeItem('loggedDoctor');
+  localStorage.removeItem('loggedHospital');
+  document.getElementById('loginSection').style.display = 'block';
+  document.getElementById('dashboardSection').style.display = 'none';
+}
+
+// Auto show dashboard if logged in
+(function init(){
+  if(localStorage.getItem('loggedDoctor') && localStorage.getItem('loggedHospital')){
+    showDashboard();
+  }
+})();
+</script>
+</body>
+</html>

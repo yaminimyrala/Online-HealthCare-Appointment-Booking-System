@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Book Appointment - Patient</title>
+<style>
+body { font-family: 'Poppins', sans-serif; margin:0; background:#f9fafb; }
+header { background:#2563eb; color:#fff; padding:14px; text-align:center; font-size:22px; font-weight:600; position:relative; }
+#logoutBtn { position:absolute; right:20px; top:12px; background:#fff; color:#2563eb; border:none; padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:600; display:none; }
+.container { max-width:900px; margin:24px auto; background:#fff; padding:20px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.06); }
+label { display:block; margin-top:12px; font-weight:600; }
+input, select, textarea, button { width:100%; padding:10px; margin-top:8px; border-radius:8px; border:1px solid #d1d5db; font-size:15px; box-sizing:border-box; }
+textarea { min-height:90px; resize:vertical; }
+button { background:#2563eb; color:#fff; border:none; cursor:pointer; font-weight:700; }
+button:hover { background:#1d4ed8; }
+.appointment-card { background:#e6f0ff; padding:12px; border-radius:8px; margin-top:12px; }
+.small { font-size:13px; color:#374151; }
+.row { display:flex; gap:12px; }
+@media (max-width:600px){ .row{ flex-direction:column } }
+#availabilityMsg { margin-top:8px; font-size:15px; font-weight:600; }
+#dateWarning { margin-top:8px; font-size:14px; color:red; font-weight:600; }
+#loginOverlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); display:flex; justify-content:center; align-items:center; z-index:1000; }
+#loginBox { background:#fff; padding:24px; border-radius:12px; width:90%; max-width:400px; text-align:center; box-shadow:0 6px 20px rgba(0,0,0,0.2); }
+.muted { color:#374151; font-size:14px; }
+</style>
+</head>
+<body>
+
+<header>
+🏥 Patient Appointment Booking
+<button id="logoutBtn" onclick="logout()">Logout</button>
+</header>
+
+<div id="loginOverlay">
+  <div id="loginBox">
+    <h2>User Login</h2>
+    <label>Username</label>
+    <input id="loginName" type="text" placeholder="Enter Username">
+    <label>Phone Number</label>
+    <input id="loginPhone" type="text" placeholder="Phone Number">
+    <button id="loginBtn">Login</button>
+  </div>
+</div>
+
+<div class="container" id="appointmentContainer" style="display:none;">
+  <h2>Book Appointment</h2>
+  <label>Patient Name</label>
+  <input id="patientName" type="text" placeholder="Enter Patient Name" />
+
+  <label>Gender</label>
+  <select id="gender">
+    <option value="">-- Select Gender --</option>
+    <option value="Male">Male</option>
+    <option value="Female">Female</option>
+    <option value="Other">Other</option>
+  </select>
+
+  <label>Age</label>
+  <input id="age" type="text" placeholder="Enter Age" />
+
+  <label>Select Hospital</label>
+  <select id="hospital" onchange="loadDoctors()">
+    <option value="">-- Select Hospital --</option>
+    <option>Apollo Hospital</option>
+    <option>Rainbow Hospital</option>
+    <option>Care Hospital</option>
+    <option>Yashoda Hospital</option>
+    <option>KIMS Hospital</option>
+    <option>Sunshine Hospital</option>
+    <option>Global Hospital</option>
+    <option>Medicover Hospital</option>
+  </select>
+
+  <label>Select Doctor</label>
+  <select id="doctor" onchange="showDoctorAvailability()">
+    <option value="">-- Select Doctor --</option>
+  </select>
+  <div id="availabilityMsg" class="muted"></div>
+
+  <label>Problem / Symptoms</label>
+  <textarea id="problem" placeholder="Describe your problem or symptoms"></textarea>
+
+  <div class="row">
+    <div style="flex:1">
+      <label>Date</label>
+      <input id="date" type="date" onchange="checkDoctorDay()" />
+      <div id="dateWarning"></div>
+    </div>
+    <div style="flex:1">
+      <label>Time Slot</label>
+      <select id="time">
+        <option value="">-- Select Time --</option>
+        <option>9:00 AM</option>
+        <option>10:00 AM</option>
+        <option>11:00 AM</option>
+        <option>12:00 PM</option>
+        <option>1:00 PM</option>
+        <option>2:00 PM</option>
+        <option>3:00 PM</option>
+        <option>4:00 PM</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row">
+    <div style="flex:1">
+      <label>Payment Amount (₹)</label>
+      <input id="amount" type="text" value="250" readonly />
+    </div>
+    <div style="flex:1">
+      <label>Payment Mode</label>
+      <select id="paymentMode">
+        <option value="">-- Select Payment Mode --</option>
+        <option value="UPI">UPI</option>
+        <option value="Debit Card">Debit Card</option>
+        <option value="Credit Card">Credit Card</option>
+        <option value="Net Banking">Net Banking</option>
+        <option value="Cash at Hospital">Cash at Hospital</option>
+      </select>
+    </div>
+  </div>
+
+  <button onclick="bookAppointment()">Book Appointment & Pay ₹250</button>
+
+  <hr style="margin:18px 0">
+  <h3>Your Appointments</h3>
+  <p class="small">Appointments booked under your username will appear below.</p>
+  <div id="appointmentList"></div>
+</div>
+
+<script>
+// ---------- Shared data ----------
+const doctorsByHospital = {
+  "Apollo Hospital":[{name:"Dr. Ravi - Cardiologist",availableDays:["Tuesday","Thursday","Saturday"]},{name:"Dr. Meena - Dermatologist",availableDays:["Monday","Wednesday","Friday"]},{name:"Dr. Ajay - Orthopedic",availableDays:["Monday","Wednesday","Thursday"]},{name:"Dr. Suma - Pediatrician",availableDays:["Tuesday","Thursday"]},{name:"Dr. Pradeep - ENT Specialist",availableDays:["Monday","Wednesday","Saturday"]}],
+  "Rainbow Hospital":[{name:"Dr. Ramesh - Cardiologist",availableDays:["Monday","Wednesday","Friday"]},{name:"Dr. Priya - Gynecologist",availableDays:["Tuesday","Thursday","Saturday"]},{name:"Dr. Kavya - Dentist",availableDays:["Monday","Wednesday","Friday"]},{name:"Dr. Nikhil - Neurologist",availableDays:["Tuesday","Thursday"]},{name:"Dr. Teja - Psychiatrist",availableDays:["Wednesday","Saturday"]}],
+  "Care Hospital":[{name:"Dr. Harika - Oncologist",availableDays:["Monday","Wednesday","Friday"]},{name:"Dr. Manoj - Surgeon",availableDays:["Tuesday","Thursday","Saturday"]},{name:"Dr. Rajesh - Urologist",availableDays:["Monday","Friday"]},{name:"Dr. Neha - Ophthalmologist",availableDays:["Wednesday","Thursday","Saturday"]},{name:"Dr. Sai - General Physician",availableDays:["Monday","Tuesday","Friday"]}],
+  "Yashoda Hospital":[{name:"Dr. Suresh - Cardiologist",availableDays:["Tuesday","Thursday","Saturday"]},{name:"Dr. Latha - ENT",availableDays:["Monday","Wednesday","Friday"]},{name:"Dr. Ramya - Gynecologist",availableDays:["Tuesday","Thursday","Saturday"]},{name:"Dr. Tejas - Pediatrician",availableDays:["Monday","Thursday"]},{name:"Dr. Hemanth - Dermatologist",availableDays:["Wednesday","Friday"]}],
+  "KIMS Hospital":[{name:"Dr. Shankar - Cardiologist",availableDays:["Monday","Wednesday","Friday"]},{name:"Dr. Navya - Neurologist",availableDays:["Tuesday","Thursday"]},{name:"Dr. Kavitha - Pulmonologist",availableDays:["Wednesday","Friday","Saturday"]},{name:"Dr. Rohit - Gastroenterologist",availableDays:["Monday","Thursday"]},{name:"Dr. Sneha - ENT Specialist",availableDays:["Tuesday","Saturday"]}],
+  "Sunshine Hospital":[{name:"Dr. Varun - Orthopedic",availableDays:["Monday","Wednesday","Friday"]},{name:"Dr. Anusha - Rheumatologist",availableDays:["Tuesday","Thursday"]},{name:"Dr. Divya - Dermatologist",availableDays:["Wednesday","Saturday"]},{name:"Dr. Prem - General Physician",availableDays:["Monday","Tuesday"]},{name:"Dr. Lakshmi - Gynecologist",availableDays:["Thursday","Saturday"]}],
+  "Global Hospital":[{name:"Dr. Vivek - Cardiologist",availableDays:["Monday","Thursday","Saturday"]},{name:"Dr. Sneha - Gastro",availableDays:["Tuesday","Friday"]},{name:"Dr. Raghu - Orthopedic",availableDays:["Monday","Wednesday","Friday"]},{name:"Dr. Keerthana - Neurologist",availableDays:["Tuesday","Thursday"]},{name:"Dr. Sruthi - Pediatrician",availableDays:["Wednesday","Saturday"]}],
+  "Medicover Hospital":[{name:"Dr. Keerthi - Gynecologist",availableDays:["Monday","Wednesday","Friday"]},{name:"Dr. Arun - Orthopedic",availableDays:["Tuesday","Thursday","Saturday"]},{name:"Dr. Bharat - Cardiologist",availableDays:["Monday","Thursday"]},{name:"Dr. Chitra - Dermatologist",availableDays:["Wednesday","Friday"]},{name:"Dr. Anand - General Physician",availableDays:["Tuesday","Saturday"]}]
+};
+
+// ---------- Helpers ----------
+function uuid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function getWeekday(dateStr){ const days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"]; return days[new Date(dateStr).getDay()]; }
+function generateAppointmentNo(){ const appointments=JSON.parse(localStorage.getItem('appointments')||'[]'); let num; do{ num='PK'+Math.floor(1000+Math.random()*9000); } while(appointments.some(a=>a.appointmentNo===num)); return num; }
+
+// ---------- Login ----------
+document.getElementById('loginBtn').addEventListener('click',submitLogin);
+function submitLogin(){
+  const username=document.getElementById('loginName').value.trim();
+  const phone=document.getElementById('loginPhone').value.trim();
+  if(!username||!phone){ alert('Enter username and phone'); return; }
+  localStorage.setItem('currentUser',JSON.stringify({username,phone}));
+  document.getElementById('loginOverlay').style.display='none';
+  document.getElementById('appointmentContainer').style.display='block';
+  document.getElementById('logoutBtn').style.display='inline-block';
+  renderAppointments();
+}
+function logout(){
+  localStorage.removeItem('currentUser');
+  document.getElementById('loginOverlay').style.display='flex';
+  document.getElementById('appointmentContainer').style.display='none';
+  document.getElementById('logoutBtn').style.display='none';
+}
+
+// ---------- Doctors load & availability ----------
+function loadDoctors(){
+  const hosp=document.getElementById('hospital').value;
+  const sel=document.getElementById('doctor');
+  sel.innerHTML='<option value="">-- Select Doctor --</option>';
+  document.getElementById('availabilityMsg').innerHTML="";
+  if(!hosp) return;
+  (doctorsByHospital[hosp]||[]).forEach(d=>{
+    const opt=document.createElement('option'); opt.value=d.name; opt.textContent=d.name; sel.appendChild(opt);
+  });
+}
+
+function showDoctorAvailability(){
+  const hosp=document.getElementById('hospital').value;
+  const docName=document.getElementById('doctor').value;
+  const msg=document.getElementById('availabilityMsg');
+  msg.innerHTML="";
+  if(!hosp||!docName) return;
+  const doctor=(doctorsByHospital[hosp]||[]).find(d=>d.name===docName);
+  if(!doctor) return;
+  const selectedDate=document.getElementById('date').value;
+  if(selectedDate){
+    const weekday=getWeekday(selectedDate);
+    if(doctor.availableDays.includes(weekday)){
+      msg.style.color="green";
+      msg.innerHTML=`✅ <b>${doctor.name}</b> is available on ${weekday}`;
+    } else {
+      msg.style.color="red";
+      msg.innerHTML=`❌ <b>${doctor.name}</b> is NOT available on ${weekday}. Available on: ${doctor.availableDays.join(", ")}`;
+    }
+  } else {
+    msg.style.color="#2563eb";
+    msg.innerHTML=`✅ <b>${doctor.name}</b> is available on: ${doctor.availableDays.join(", ")}`;
+  }
+}
+
+function checkDoctorDay(){
+  showDoctorAvailability();
+  const dateInput=document.getElementById('date').value;
+  const dateWarning=document.getElementById('dateWarning');
+  if(dateInput){
+    const selectedDate=new Date(dateInput);
+    const today=new Date(); today.setHours(0,0,0,0);
+    if(selectedDate<today){
+      dateWarning.textContent="⚠️ Selected date is in the past!";
+    } else {
+      dateWarning.textContent="";
+    }
+  } else {
+    dateWarning.textContent="";
+  }
+}
+
+// ---------- Booking ----------
+function bookAppointment(){
+  const currentUser=JSON.parse(localStorage.getItem('currentUser'));
+  if(!currentUser){ alert('Login first'); return; }
+
+  const name=document.getElementById('patientName').value.trim();
+  const gender=document.getElementById('gender').value;
+  const age=document.getElementById('age').value.trim();
+  const hospital=document.getElementById('hospital').value;
+  const doctor=document.getElementById('doctor').value;
+  const problem=document.getElementById('problem').value.trim();
+  const date=document.getElementById('date').value;
+  const time=document.getElementById('time').value;
+  const amount=parseFloat(document.getElementById('amount').value)||0;
+  const paymentMode=document.getElementById('paymentMode').value;
+
+  const dateWarning=document.getElementById('dateWarning');
+  if(!name||!gender||!age||!hospital||!doctor||!problem||!date||!time||!paymentMode){
+    alert('Please fill all fields'); return;
+  }
+
+  const [hours,minutesPart] = time.split(':');
+  const minutes=minutesPart.includes('AM')||minutesPart.includes('PM') ? parseInt(minutesPart) : parseInt(minutesPart);
+  let hour=parseInt(hours);
+  if(time.includes('PM') && hour!=12) hour+=12;
+  if(time.includes('AM') && hour==12) hour=0;
+
+  const appointmentDateTime=new Date(date);
+  appointmentDateTime.setHours(hour,0,0,0);
+  const now=new Date();
+  if(appointmentDateTime<now){
+    dateWarning.textContent="⚠️ Cannot book for past date/time!";
+    return;
+  } else {
+    dateWarning.textContent="";
+  }
+
+  const doctorObj=(doctorsByHospital[hospital]||[]).find(d=>d.name===doctor);
+  const weekday=getWeekday(date);
+  if(!doctorObj.availableDays.includes(weekday)){ 
+    alert(`${doctor} is not available on ${weekday}`); return; 
+  }
+
+  const appointments=JSON.parse(localStorage.getItem('appointments')||'[]');
+  const appointmentNo=generateAppointmentNo();
+  const appt={id:uuid(),appointmentNo,username:currentUser.username,name,gender,age,hospital,doctor,problem,date,time,amount,paymentMethod:paymentMode,prescription:"",createdAt:new Date().toISOString()};
+  appointments.push(appt);
+  localStorage.setItem('appointments',JSON.stringify(appointments));
+  alert('✅ Appointment booked successfully! Appointment No: '+appointmentNo);
+  renderAppointments();
+}
+
+// ---------- Render user's appointments with expired auto-delete ----------
+function renderAppointments(){
+  const listDiv=document.getElementById('appointmentList');
+  listDiv.innerHTML='';
+  const currentUser=JSON.parse(localStorage.getItem('currentUser'));
+  if(!currentUser){ listDiv.innerHTML='<p class="small">Please login to see appointments.</p>'; return; }
+
+  let appointments=JSON.parse(localStorage.getItem('appointments')||'[]');
+  const now=new Date();
+
+  // Remove expired appointments (based on date and time)
+  appointments = appointments.filter(a => {
+    if(!a.date || !a.time) return false;
+    const [hours,minutesPart]=a.time.split(':');
+    const minutes=minutesPart.includes('AM')||minutesPart.includes('PM') ? parseInt(minutesPart) : parseInt(minutesPart);
+    let hour=parseInt(hours);
+    if(a.time.includes('PM') && hour!=12) hour+=12;
+    if(a.time.includes('AM') && hour==12) hour=0;
+    const apptDateTime=new Date(a.date);
+    apptDateTime.setHours(hour,0,0,0);
+    return apptDateTime>=now;
+  });
+  localStorage.setItem('appointments',JSON.stringify(appointments));
+
+  const items=appointments.filter(a=>a.username===currentUser.username);
+  if(items.length===0){ listDiv.innerHTML='<p class="small">No upcoming appointments found.</p>'; return; }
+
+  items.forEach(a=>{
+    const card=document.createElement('div');
+    card.className='appointment-card';
+    card.innerHTML=`<strong>Appointment No:</strong> ${a.appointmentNo}<br>
+    <strong>Patient:</strong> ${a.name}<br>
+    <strong>Gender:</strong> ${a.gender}<br>
+    <strong>Age:</strong> ${a.age}<br>
+    <strong>Hospital:</strong> ${a.hospital}<br>
+    <strong>Doctor:</strong> ${a.doctor}<br>
+    <strong>Date:</strong> ${a.date}<br>
+    <strong>Time:</strong> ${a.time}<br>
+    <strong>Paid:</strong> ₹${a.amount} (${a.paymentMethod})<br>
+    <strong>Prescription:</strong> ${a.prescription||'Not added yet'}<br>
+    <div style="margin-top:8px"><button onclick="cancelAppointment('${a.id}')">Cancel Appointment</button></div>`;
+    listDiv.appendChild(card);
+  });
+}
+
+function cancelAppointment(id){
+  if(!confirm('Are you sure you want to cancel this appointment?')) return;
+  let appointments=JSON.parse(localStorage.getItem('appointments')||'[]');
+  const currentUser=JSON.parse(localStorage.getItem('currentUser'));
+  appointments=appointments.filter(a=>a.id!==id);
+  localStorage.setItem('appointments',JSON.stringify(appointments));
+  renderAppointments();
+}
+
+// Auto login check
+(function(){
+  const cur=JSON.parse(localStorage.getItem('currentUser'));
+  if(cur){
+    document.getElementById('loginOverlay').style.display='none';
+    document.getElementById('appointmentContainer').style.display='block';
+    document.getElementById('logoutBtn').style.display='inline-block';
+    renderAppointments();
+  }
+})();
+</script>
+
+</body>
+</html>

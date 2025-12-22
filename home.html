@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏥 Home</title>
+<style>
+body {
+  font-family: 'Poppins', sans-serif;
+  margin: 0;
+  background: url('https://img.freepik.com/free-photo/modern-hospital-building_1127-3574.jpg') no-repeat center center fixed;
+  background-size: cover;
+  color: #fff;
+  position: relative;
+  min-height: 100vh;
+}
+body::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0, 64, 128, 0.5);
+  z-index: 0;
+}
+.welcome {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-size: 36px;
+  font-weight: bold;
+  z-index: 2;
+  text-shadow: 2px 2px 5px rgba(0,0,0,0.7);
+}
+.hospital-list {
+  position: fixed;
+  top: 50px;
+  left: 20px;
+  background: rgba(255,255,255,0.9);
+  color: #023e8a;
+  border-radius: 10px;
+  padding: 15px 20px;
+  max-width: 250px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  z-index: 2;
+}
+
+.hospital-list h3 {
+  margin-top: 0;
+}
+
+.hospital-list ul {
+  list-style: none;
+  padding: 0;
+  line-height: 1.6;
+}
+
+.hospital-list li strong {
+  color: #0077b6;
+}
+.contact {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  text-align: right;
+  font-size: 20px;
+  font-weight: bold;
+  z-index: 2;
+}
+.header-text {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: rgba(255, 255, 255, 0.8);
+  color: #023e8a;
+  padding: 15px 20px;
+  border-radius: 10px;
+  max-width: 400px;
+  font-weight: 600;
+  line-height: 1.5;
+  z-index: 2;
+}
+</style>
+</head>
+<body>
+<div class="welcome">
+  Welcome to Our Multi-Hospital System
+</div>
+<div class="hospital-list">
+  <h3>🏨 Partner Hospitals:</h3>
+  <ul>
+    <li><strong>Apollo Hospital</strong> – Cardiology, Dentistry, Dermatology, ENT</li>
+    <li><strong>Rainbow Hospital</strong> – Neurology, Pediatrics, Orthopedic, Cardiology</li>
+    <li><strong>Care Hospital</strong> – Dermatology, ENT, Dentistry, Neurology</li>
+    <li><strong>Yashoda Hospital</strong> – Orthopedic, ENT, Cardiology, Pediatrics</li>
+    <li><strong>KIMS Hospital</strong> – Neurology, Dentistry, Dermatology, Pediatrics</li>
+    <li><strong>Sunshine Hospital</strong> – Cardiology, Dermatology, ENT, Pediatrics</li>
+    <li><strong>Global Hospital</strong> – Orthopedic, Neurology, Dentistry, ENT</li>
+    <li><strong>Medicover Hospital</strong> – Cardiology, Pediatrics, Dermatology, Neurology</li>
+  </ul>
+</div>
+<div class="contact">
+  Contact: +91-9876543210 <br>
+  Email: info@healthcare.com
+</div>
+<div class="header-text">
+  Book appointments with top specialists across multiple hospitals. Choose your preferred hospital, doctor, describe your health concern, and pick a convenient time slot — all in one place.
+</div>
+</body>
+</html>
